@@ -1,0 +1,52 @@
+# Android / Gradle build outputs and local IDE configuration
+.gradle/
+.idea/
+.kotlin/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.iml
+*.hprof
+
+# Installers belong in GitHub Releases, not source history
+*.apk
+*.aab
+*.apks
+*.ap_
+*.idsig
+*.build-report.json
+
+# Private signing material and local configuration
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+key.properties
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editor / operating system temporary files
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Keep gradle/wrapper/gradle-wrapper.jar, assets/quotes.db,
+# licenses/hitokoto-source.zip and corpus-manifest.json under version control.
