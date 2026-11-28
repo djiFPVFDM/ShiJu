@@ -1,0 +1,15 @@
+执行日期：2026-11-28（Asia/Hong_Kong）
+本轮重新执行，未修改测试源码。
+环境：OpenJDK 17.0.13+11、Android SDK Platform 35、SDK core-lambda-stubs.jar。
+编译：通过仓库现有 tools/manual-build/CompileSources.java 调用 JDK 编译器 API，
+Java 8 源码/目标级别，Android SDK 引导类；避开受限 Windows 环境中的 ZipFS 清理异常。
+测试类在仓库目录之外重新编译，并分别以 Java 运行。
+
+PASS: 249855 selection/model checks
+PASS: 40097 JPEG orientation checks
+PASS: 1130346 English selection/filter/answer checks
+
+三个测试进程退出码均为 0，辅助编译进程退出码为 0。
+范围：推荐与模型、JPEG EXIF 解析、英语筛选/推荐/刷新/判分逻辑。
+未执行完整 Gradle 构建、真机、模拟器、UI、安装兼容性或性能测试。
+其他数据及开源文件检查见 docs/VERIFICATION.md。
