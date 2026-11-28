@@ -1,0 +1,53 @@
+{
+  "commit": "aea215a356facb7b936b74727538533bb52b0836",
+  "bundle_version": "1.0.1390",
+  "upstream_count": 11288,
+  "included_count": 10489,
+  "excluded": {
+    "duplicate": 776,
+    "length": 21,
+    "basic_content_filter": 2
+  },
+  "category_counts": {
+    "a": 1419,
+    "b": 103,
+    "c": 1181,
+    "d": 1957,
+    "e": 1486,
+    "f": 1382,
+    "g": 1516,
+    "h": 197,
+    "i": 716,
+    "j": 139,
+    "k": 302,
+    "l": 91
+  },
+  "database_bytes": 1757184,
+  "database_sha256": "0433a08a234e36d649dceaaae3f6e34478768b9953dc014f6586dc2868554263",
+  "source_archive_sha256": "4f75279922c84c8ba1493e9f1a1d697a1690617be87aed5f98defe9f481815d9",
+  "upstream_file_sha256": {
+    "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+    "README.md": "ba07b880c341602154385a52c64c4bad2b03abb70fb7c8cec0802d6985dd15db",
+    "categories.json": "26d339fa38eee271c44cbac526740ebdcd3debf87d14b44326d7f124c2c18ad8",
+    "version.json": "a4b2c74c345a3c800417dd832bce0558f4bab4443b8dcf96b96403346febe5e6",
+    "sentences/a.json": "b5d1c732b3be43ea405eddfdf10f2b9dea16ee477849acced3a75725fbd42eae",
+    "sentences/b.json": "ab18c480ae7a7c93676b2c60267e5b4f95348e379e8c8986b79e2e95eb2f56b9",
+    "sentences/c.json": "c5c1311a30e47385960fcb7642c663221f6ea61c28d707a2e4e99ce66512d4bf",
+    "sentences/d.json": "fc3e992662b8e36cd7d0c5b7bbf80c81a94bb52f821131634f076d29b588070d",
+    "sentences/e.json": "4dc0e5b651ce5f4097fa2718a6485bd5479a01486562dead4b496d8c72941b91",
+    "sentences/f.json": "00f03d1da766e1bb5fd2748d5dd17956e9578407c5de977772487e3230e8f9a3",
+    "sentences/g.json": "fba62ac339df2eae9ed017870b10e2ec31cdebf9a13a4edd00a719543cbc757d",
+    "sentences/h.json": "8939953245144948c305ada34e8bfe96725414148865d98e931d1566167319f2",
+    "sentences/i.json": "b402a1f327c14c5ec9034a5028009e92928bc8960042bbc3cbaa99bc751d72f8",
+    "sentences/j.json": "b0969bb49eaa7594180fc31d19a707bc81843488ec9540abbb23e0afdf272fba",
+    "sentences/k.json": "50c3823d06ddcd015ec9d0cf56b211d139e9494d5881c7f471da894c0f71184a",
+    "sentences/l.json": "c76f076752c610fc7255f9b955c45fa116c170e85739a21d444632d257dd67bc"
+  },
+  "checks": [
+    "SQLite integrity_check=ok",
+    "IDs consecutive from 1",
+    "No null required fields",
+    "All twelve categories valid",
+    "Every included quote has preserved upstream provenance"
+  ]
+}
