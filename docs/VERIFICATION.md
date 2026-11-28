@@ -1,0 +1,32 @@
+# 开源整理验证记录
+
+检查日期：2026 年 11 月 28 日（Asia/Hong_Kong）。本记录针对本次整理的 1.1.1 源码副本，不表示已发布 GitHub Release。
+
+## 本轮检查
+
+- 应用业务源码、资源、构建配置、Gradle Wrapper 和现有构建脚本与原 1.1.1 项目保持一致；只新增或整理文档与仓库协作配置。
+- 用 JDK 17.0.13 和 Android SDK Platform 35 的 android.jar、SDK core-lambda-stubs.jar，在单独的干净输出目录重新编译并执行三个独立 Java 逻辑测试，结果见下表和 [tests/results.txt](../tests/results.txt)。本轮在受限 Windows 环境中使用仓库现有的 `tools/manual-build/CompileSources.java` 编译辅助入口及 Java 8 源码/目标级别，以避开直接调用 javac 后的 SDK ZIP 文件系统清理异常；没有修改测试源码。
+- SQLite 完整性检查、句子数、十二分类数量及 provenance 来源映射检查通过。
+- 内置数据库、上游快照及其中 16 个文件的 SHA-256 与来源清单一致。
+- 实际英语 JSON 的必填字段、标签、稳定 ID、题目四个唯一选项、答案下标和原文证据检查通过；计数为 96 个例句、24 篇阅读和 48 道题。此检查不判断教学内容的语义正确性。
+- Gradle Wrapper 的 Apache 2.0 许可副本与 JAR 内许可逐字一致。
+- 仓库内 Markdown 相对链接及 Python 脚本语法检查通过。
+- 检查忽略规则会排除本地 SDK 配置、签名私钥、环境文件、APK/AAB 和构建缓存，同时保留 Wrapper JAR、quotes.db、词库源快照和来源清单。
+- 随附的既有 1.1.1 APK 与历史构建报告中的 SHA-256 一致，包内三项 assets 与本次源码一致。该 APK 不包含在源码仓库中。
+
+| 独立测试 | 本轮结果 |
+| --- | --- |
+| QuoteSelectorTest | PASS：249,855 项检查 |
+| JpegExifOrientationTest | PASS：40,097 项检查 |
+| EnglishSelectionTest | PASS：1,130,346 项检查 |
+
+复现命令见 [测试说明](../tests/README.md)。编译产物留在验证工作目录，没有放进源码交付目录。
+
+## 未覆盖的范围
+
+- 本轮没有重新运行完整 Gradle 构建，不能把独立逻辑测试当作 `assembleDebug` 成功的证明。之前的手工 SDK 工具链构建记录也不能代替新环境上的 Gradle 验证。
+- 没有运行真机或模拟器，未验证安装升级、实际 UI、Bitmap 绘制、系统选择器、持久化、帧率、功耗或内存占用。
+- 没有逐句重新进行中文词库权利考证或英语教学内容人工复核。
+- 没有执行 GitHub 登录、远端建库、推送或 Release 发布。上传由维护者按照 [上传指南](GITHUB_UPLOAD.md) 完成。
+
+发布正式签名 APK 前，请按 [构建说明](BUILDING.md) 在自己的工具环境构建，并补充设备测试记录。
