@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="拾句，一款完全离线的 Android 每日一言与英语学习应用。让文字回到生活，让阅读自有节奏。">
+  <meta name="theme-color" content="#f5f5f3">
+  <title>拾句 ShiJu — 让文字，回到生活。</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/landscape.jpg" as="image">
+  <script>try{const m=localStorage.getItem('shiju-site-theme')||'system';document.documentElement.dataset.theme=m==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m}catch(e){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data/quotes.js" defer></script>
+  <script src="data/english.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳转到主要内容</a>
+<header class="site-header" id="site-header">
+  <a class="brand" href="#top" aria-label="拾句，返回顶部"><span class="brand-mark" aria-hidden="true">拾</span><span>拾句<span class="brand-en">SHIJU</span></span></a>
+  <nav class="desktop-nav" aria-label="主导航"><a href="#overview">概览</a><a href="#experience">交互体验</a><a href="#appearance">外观</a><a href="#details">产品详情</a></nav>
+  <div class="header-actions"><label class="site-theme-control"><span class="theme-icon" aria-hidden="true">◐</span><span class="sr-only">网站显示主题</span><select id="site-theme"><option value="system">跟随系统</option><option value="light">浅色模式</option><option value="dark">深色模式</option></select></label><a class="button button-small header-download" href="#download">下载拾句 <span aria-hidden="true">↗</span></a><button class="menu-toggle" id="menu-toggle" aria-label="展开导航" aria-expanded="false" aria-controls="mobile-nav"><span></span><span></span></button></div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="移动端导航" hidden><a href="#overview">产品概览</a><a href="#experience">交互体验</a><a href="#appearance">五种外观</a><a href="#details">产品详情</a><a href="#download">下载拾句</a></nav>
+</header>
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero-visual"><img class="hero-image" src="assets/landscape.jpg" alt="山峰与树林环抱的宁静湖面" fetchpriority="high"><div class="hero-shade"></div></div>
+    <div class="hero-content"><span class="eyebrow hero-kicker">拾句 · 每日一言与英语学习</span><h1 id="hero-title">让文字，<br class="mobile-break">回到生活。</h1><p>在日常的缝隙里，与一句好文字相遇。</p><div class="hero-actions"><a class="button button-white" href="#experience">即刻体验 <span aria-hidden="true">↗</span></a><a class="hero-link" href="#download">下载 Android 版 <span aria-hidden="true">↓</span></a></div></div>
+    <div class="hero-bottom"><span>离线，也有万千回响。</span><a href="#overview" class="scroll-hint" aria-label="向下探索"><span>向下探索</span><span class="scroll-line"></span></a><span>SHIJU <span class="hero-version">/ 1.1.1</span></span></div>
+  </section>
+  <section class="intro section-pad" id="overview">
+    <div class="intro-top reveal"><p class="eyebrow">LESS NOISE. MORE MEANING.</p><span class="section-index">01 / 拾句</span></div>
+    <div class="intro-grid"><h2 class="reveal">方寸之间，<br>自有辽阔。</h2><div class="intro-copy reveal"><p>一句诗，一次停留。<br>一段阅读，一点新的理解。</p><p class="muted">拾句把每日一言、英语学习与个人收藏，安放在一个安静的空间里。无需账号，不必联网，只留下文字和你。</p><a class="text-link" href="#experience">走进拾句 <span aria-hidden="true">↗</span></a></div></div>
+    <div class="stats reveal"><div><strong>10,489<span>句</span></strong><p>内置中文词库</p></div><div><strong>12<span>类</span></strong><p>从诗词到生活</p></div><div><strong>96<span>句</span></strong><p>英语例句与解析</p></div><div><strong>24<span>篇</span></strong><p>阅读与 48 道练习</p></div></div>
+  </section>
+  <section class="experience section-pad" id="experience" aria-labelledby="experience-title">
+    <div class="section-heading reveal"><p class="eyebrow">EXPLORE SHIJU</p><h2 id="experience-title">不止看见。<br>亲手，感受每一面。</h2><p class="muted">点一点右侧的拾句，让体验从这里开始。</p></div>
+    <div class="experience-layout">
+      <div class="experience-notes"><div class="feature-tabs" role="tablist" aria-label="软件功能体验" aria-orientation="vertical">
+        <button class="feature-tab active" id="tab-home" role="tab" aria-selected="true" aria-controls="demo-panel" data-page="home"><span class="feature-number">01</span><span><strong>每日一言</strong><small>换一句，与不同的世界相遇。</small></span><span class="feature-arrow" aria-hidden="true">↗</span></button>
+        <button class="feature-tab" id="tab-english" role="tab" aria-selected="false" aria-controls="demo-panel" data-page="english" tabindex="-1"><span class="feature-number">02</span><span><strong>英语学习</strong><small>从理解一句，到读懂一篇。</small></span><span class="feature-arrow" aria-hidden="true">↗</span></button>
+        <button class="feature-tab" id="tab-favorites" role="tab" aria-selected="false" aria-controls="demo-panel" data-page="favorites" tabindex="-1"><span class="feature-number">03</span><span><strong>我的收藏</strong><small>把心动的文字，留给未来的自己。</small></span><span class="feature-arrow" aria-hidden="true">↗</span></button>
+        <button class="feature-tab" id="tab-appearance" role="tab" aria-selected="false" aria-controls="demo-panel" data-page="appearance" tabindex="-1"><span class="feature-number">04</span><span><strong>自在外观</strong><small>你的配色，你的阅读节奏。</small></span><span class="feature-arrow" aria-hidden="true">↗</span></button>
+      </div><div class="demo-description"><span class="live-dot"></span><span>可交互的网页预览</span><p>中文精选 48 句 · 英语完整题库<br>体验数据仅保存在当前浏览器。</p><button class="text-link" id="preview-info">关于此预览 <span aria-hidden="true">↗</span></button></div></div>
+      <div class="device-stage"><div class="stage-caption"><span>拾句 1.1.1</span><span id="stage-label">每日一言</span></div><div class="device" id="device"><div class="device-camera" aria-hidden="true"></div><div class="device-screen" id="device-screen"><div class="phone-status" aria-hidden="true"><span>9:41</span><span>▮▮▮ &nbsp; ◉ &nbsp; ▰</span></div><div class="phone-app" id="demo-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0"></div><nav class="phone-nav" id="phone-nav" aria-label="预览内导航"></nav><div class="phone-gesture" aria-hidden="true"></div></div></div><div class="device-base" aria-hidden="true"></div><p class="stage-footnote">直接操作屏幕，发现拾句的全部功能。</p></div>
+    </div>
+  </section>
+  <section class="quiet-story" aria-labelledby="quiet-title"><div class="quiet-photo"><img src="assets/forest.jpg" loading="lazy" alt="阳光穿过森林，洒落在安静的小径上"></div><div class="quiet-content"><span class="eyebrow reveal">A LITTLE SPACE, JUST FOR YOU.</span><h2 class="reveal" id="quiet-title">世界很快。<br>你可以，慢一点。</h2><p class="reveal">没有信息流的催促，没有通知的打扰。<br>打开拾句，把片刻留给阅读。</p><span class="quiet-caption">文字之外，是留白。</span></div></section>
+  <section class="appearance section-pad" id="appearance"><div class="appearance-heading"><div class="reveal"><span class="eyebrow">FIND YOUR COLOUR</span><h2>每一种心境，<br>都有自己的颜色。</h2></div><p class="muted reveal">从纸张的温度，到夜色的宁静。<br>五套内置主题，让文字始终舒适。<br><span class="appearance-tip">选择一种配色，在上方预览中试一试。</span></p></div><div class="palette-gallery reveal" id="palette-gallery" aria-label="试用五种应用配色"></div><div class="appearance-meta"><span>五种主题 · 自定义配色 · 字体与字号</span><button class="text-link" data-jump-page="appearance">亲自调一调 <span aria-hidden="true">↗</span></button></div></section>
+  <section class="details section-pad" id="details"><div class="section-heading reveal"><span class="eyebrow">MADE TO STAY SIMPLE</span><h2>少一点负担。<br>多一点，属于自己。</h2></div><div class="principles"><article class="principle reveal"><span class="principle-icon" data-icon="offline"></span><h3>离线，也完整。</h3><p>词库与英语内容随应用提供。没有网络的旅途，也能遇见新的句子。</p><span>完整内容，本机可用</span></article><article class="principle reveal"><span class="principle-icon" data-icon="shield"></span><h3>只留在你这里。</h3><p>无需账号，无广告。收藏、外观和阅读进度，都保存在你的设备里。</p><span>不申请联网权限</span></article><article class="principle reveal"><span class="principle-icon" data-icon="code"></span><h3>简单，且开放。</h3><p>原生 Java 构建。从界面到内容来源，代码与许可随项目一同开放。</p><span>GNU AGPL v3</span></article></div>
+    <div class="specifications reveal"><h3>拾句，一览。</h3><dl><div><dt>系统支持</dt><dd>Android 5.0 及以上</dd></div><div><dt>当前版本</dt><dd>1.1.1 · versionCode 3</dd></div><div><dt>应用大小</dt><dd>约 0.95 MiB</dd></div><div><dt>中文内容</dt><dd>10,489 句 · 12 类</dd></div><div><dt>英语内容</dt><dd>96 例句 · 24 阅读 · 48 题</dd></div><div><dt>数据存储</dt><dd>本地保存 · 收藏文本导出</dd></div></dl></div>
+  </section>
+  <section class="download section-pad" id="download"><div class="download-orbit" aria-hidden="true"></div><div class="download-content reveal"><span class="eyebrow">CARRY A LITTLE INSPIRATION</span><span class="download-mark" aria-hidden="true">拾</span><h2>把一句好文字，<br>带进每一天。</h2><p>拾句 1.1.1 · Android 5.0+</p><div class="download-actions"><a class="button button-white" href="https://github.com/djiFPVFDM/ShiJu/releases/download/v1.1.1/ShiJu-1.1.1.apk">下载 Android 体验版 <span aria-hidden="true">↓</span></a><a class="download-source" href="https://github.com/djiFPVFDM/ShiJu/archive/refs/heads/main.zip">获取开源代码 <span aria-hidden="true">↗</span></a></div><p class="download-note">开发签名体验版 · 尚未完成真机验证<br>安装来源提示请按系统操作；切换签名前请先导出收藏。</p></div></section>
+  <section class="faq section-pad"><h2 class="reveal">你可能还想了解。</h2><div class="faq-list reveal"><details><summary>网页体验和 Android 应用有什么不同？<span aria-hidden="true">+</span></summary><p>这是可交互的浏览器重现，展示每日一言、英语学习、收藏和外观的主要操作，并非 Android 模拟器。中文使用 48 条真实样本，英语使用完整的 96 例句、24 阅读与 48 道题。网页每日推荐与 Android 当日结果可能不同；本浏览器收藏与手机数据不互通。</p></details><details><summary>需要联网或注册账号吗？<span aria-hidden="true">+</span></summary><p>Android 应用不需要账号，也不申请联网权限，内容随安装包提供。网站首次访问需要加载网页；网页资源、照片和题库均保存在本站，无第三方分析与远程字体。</p></details><details><summary>我的收藏和答题进度会保存在哪里？<span aria-hidden="true">+</span></summary><p>Android 数据保存在应用私有目录，卸载或清除数据会删除。网页预览使用当前浏览器的本地存储；清除站点数据或更换浏览器后不会保留。收藏可以导出文本，暂不支持导入。</p></details><details><summary>这个版本可以在我的手机上使用吗？<span aria-hidden="true">+</span></summary><p>项目配置支持 Android 5.0 及以上。当前体验包通过构建、签名与纯逻辑检查，但尚未进行真机或模拟器验证；不同系统、屏幕和厂商设备的表现仍需实际检查。源码构建与已知限制见仓库文档。</p></details><details><summary>词库从哪里来？如何参与项目？<span aria-hidden="true">+</span></summary><p>中文词库来自 Hitokoto 一言开源社区的固定版本快照，保留已有作者与出处，原作品权利属于相应权利人。代码与内容说明、上游快照和构建脚本均包含在源码包中。欢迎阅读源码包中的 CONTRIBUTING.md 参与改进。</p></details></div></section>
+</main>
+<footer class="site-footer section-pad"><div class="footer-top"><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">拾</span><span>拾句<span class="brand-en">SHIJU</span></span></a><p>在日常里，拾起一点光。</p><a href="#top" class="back-top" aria-label="返回顶部">↑</a></div><div class="footer-bottom"><span>拾句 · 作者 汐狸 · 2026</span><div><button class="footer-link" id="privacy-open">隐私说明</button><a href="downloads/LICENSE.txt">开源许可</a><a href="downloads/THIRD_PARTY_NOTICES.md">内容来源</a><a href="ASSET_NOTICES.md">摄影署名</a></div><span>为阅读，留一点空间。</span></div></footer>
+<dialog id="filter-dialog" class="site-dialog" aria-labelledby="filter-title"><form method="dialog"><div class="dialog-title"><div><span class="eyebrow">ENGLISH FILTERS</span><h2 id="filter-title">找到适合你的句子。</h2></div><button class="icon-button" value="cancel" aria-label="关闭筛选">×</button></div><label>主句语序<select name="order" id="filter-order"></select></label><label>主句时态<select name="tense" id="filter-tense"></select></label><label>从句类型<select name="clause" id="filter-clause"></select></label><p id="filter-count" class="muted"></p><div class="dialog-actions"><button type="button" class="button button-outline" id="reset-filters">清空筛选</button><button class="button" value="apply">应用筛选</button></div></form></dialog>
+<dialog id="info-dialog" class="site-dialog info-dialog" aria-labelledby="info-title"><form method="dialog"><div class="dialog-title"><h2 id="info-title">关于网页预览</h2><button class="icon-button" aria-label="关闭说明">×</button></div><div id="info-content"></div><button class="button">知道了</button></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><div class="no-script">请启用 JavaScript 使用软件预览和主题切换。下载与产品说明仍可查看。</div></noscript>
+</body></html>

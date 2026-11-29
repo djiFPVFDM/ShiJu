@@ -1,0 +1,354 @@
+{
+  "upstreamRepository": "hitokoto-osc/sentences-bundle",
+  "upstreamCommit": "aea215a356facb7b936b74727538533bb52b0836",
+  "upstreamVersion": {
+    "protocol_version": "1.0.0",
+    "bundle_version": "1.0.1390",
+    "updated_at": 1795614527720,
+    "categories": {
+      "path": "./categories.json",
+      "timestamp": 1597712000881
+    },
+    "sentences": [
+      {
+        "name": "动画",
+        "key": "a",
+        "path": "./sentences/a.json",
+        "timestamp": 1619244060706
+      },
+      {
+        "name": "漫画",
+        "key": "b",
+        "path": "./sentences/b.json",
+        "timestamp": 1619024460747
+      },
+      {
+        "name": "游戏",
+        "key": "c",
+        "path": "./sentences/c.json",
+        "timestamp": 1619244060714
+      },
+      {
+        "name": "文学",
+        "key": "d",
+        "path": "./sentences/d.json",
+        "timestamp": 1619064060716
+      },
+      {
+        "name": "原创",
+        "key": "e",
+        "path": "./sentences/e.json",
+        "timestamp": 1619244060721
+      },
+      {
+        "name": "网络",
+        "key": "f",
+        "path": "./sentences/f.json",
+        "timestamp": 1619244060725
+      },
+      {
+        "name": "其他",
+        "key": "g",
+        "path": "./sentences/g.json",
+        "timestamp": 1618740060803
+      },
+      {
+        "name": "影视",
+        "key": "h",
+        "path": "./sentences/h.json",
+        "timestamp": 1619064060744
+      },
+      {
+        "name": "诗词",
+        "key": "i",
+        "path": "./sentences/i.json",
+        "timestamp": 1619096460750
+      },
+      {
+        "name": "网易云",
+        "key": "j",
+        "path": "./sentences/j.json",
+        "timestamp": 1619024460770
+      },
+      {
+        "name": "哲学",
+        "key": "k",
+        "path": "./sentences/k.json",
+        "timestamp": 1619064060752
+      },
+      {
+        "name": "抖机灵",
+        "key": "l",
+        "path": "./sentences/l.json",
+        "timestamp": 1619024460771
+      }
+    ]
+  },
+  "sourceArchive": "licenses/hitokoto-source.zip",
+  "sourceArchiveSha256": "4f75279922c84c8ba1493e9f1a1d697a1690617be87aed5f98defe9f481815d9",
+  "count": 48,
+  "categoryCounts": {
+    "a": 4,
+    "b": 4,
+    "c": 4,
+    "d": 4,
+    "e": 4,
+    "f": 4,
+    "g": 4,
+    "h": 4,
+    "i": 4,
+    "j": 4,
+    "k": 4,
+    "l": 4
+  },
+  "fieldMapping": {
+    "id": "id",
+    "category": "type",
+    "text": "hitokoto",
+    "author": "from_who (null becomes empty string)",
+    "source": "from",
+    "categoryName": "MainActivity category display name"
+  },
+  "records": [
+    {
+      "id": 2,
+      "uuid": "4e71bc61-9f2e-49e1-a62f-d4b8ad9716c6",
+      "file": "sentences/a.json"
+    },
+    {
+      "id": 4,
+      "uuid": "a2a6645b-a631-4a7c-a5c3-d835e4775c17",
+      "file": "sentences/a.json"
+    },
+    {
+      "id": 6,
+      "uuid": "124cdf23-bbbb-4724-adc0-02e8aedf8f17",
+      "file": "sentences/a.json"
+    },
+    {
+      "id": 3,
+      "uuid": "8ea19537-2bae-4f64-8296-b8f1eed8006a",
+      "file": "sentences/a.json"
+    },
+    {
+      "id": 275,
+      "uuid": "2f2ec8e2-ac77-45a0-a0f6-b62cf124b493",
+      "file": "sentences/b.json"
+    },
+    {
+      "id": 281,
+      "uuid": "32350c90-1cea-410f-a8c4-82c36a380ce9",
+      "file": "sentences/b.json"
+    },
+    {
+      "id": 282,
+      "uuid": "aef9d1c5-99cc-48fe-bb22-f682490bf0ce",
+      "file": "sentences/b.json"
+    },
+    {
+      "id": 284,
+      "uuid": "395285eb-4700-417f-8cde-042fe35c2666",
+      "file": "sentences/b.json"
+    },
+    {
+      "id": 287,
+      "uuid": "aed578ce-38ee-4279-9576-9ff61b31a392",
+      "file": "sentences/c.json"
+    },
+    {
+      "id": 288,
+      "uuid": "0ae68f88-4b68-4642-a790-8696c8705116",
+      "file": "sentences/c.json"
+    },
+    {
+      "id": 290,
+      "uuid": "71a50cf7-b07e-4b0e-8ffb-196b92406e4e",
+      "file": "sentences/c.json"
+    },
+    {
+      "id": 291,
+      "uuid": "81d955dd-30dc-47cb-a1a4-df354414a879",
+      "file": "sentences/c.json"
+    },
+    {
+      "id": 312,
+      "uuid": "6565dfd9-63a7-47a1-9ccd-049906426fcf",
+      "file": "sentences/d.json"
+    },
+    {
+      "id": 315,
+      "uuid": "1d4d1994-93dc-4c7d-919d-d6efc01cc494",
+      "file": "sentences/d.json"
+    },
+    {
+      "id": 328,
+      "uuid": "899dc4eb-9f1a-4d2b-ab19-480ff0c4af6d",
+      "file": "sentences/d.json"
+    },
+    {
+      "id": 330,
+      "uuid": "d37d78e1-d78b-477d-9a8b-f9060d0edb3c",
+      "file": "sentences/d.json"
+    },
+    {
+      "id": 345,
+      "uuid": "94c3db12-ef22-4528-8899-2763a88686c3",
+      "file": "sentences/e.json"
+    },
+    {
+      "id": 347,
+      "uuid": "37ff6b82-7a4c-4eab-8371-d5178f052c0d",
+      "file": "sentences/e.json"
+    },
+    {
+      "id": 360,
+      "uuid": "700c7081-aa9c-43af-8708-c4f7440077f0",
+      "file": "sentences/e.json"
+    },
+    {
+      "id": 364,
+      "uuid": "fc5e60d6-bc17-4dab-9713-07adcce00eed",
+      "file": "sentences/e.json"
+    },
+    {
+      "id": 380,
+      "uuid": "167ff1b8-1804-46a9-bba4-7ef3e27183e3",
+      "file": "sentences/f.json"
+    },
+    {
+      "id": 382,
+      "uuid": "afdbb84d-bed4-4e9a-8e95-51b6b0fe13d4",
+      "file": "sentences/f.json"
+    },
+    {
+      "id": 384,
+      "uuid": "369d4d8a-1749-473d-9a07-c1001175e913",
+      "file": "sentences/f.json"
+    },
+    {
+      "id": 386,
+      "uuid": "64734ca9-1f34-43b4-b4ae-22ae3a7ba2c4",
+      "file": "sentences/f.json"
+    },
+    {
+      "id": 466,
+      "uuid": "4afc275f-0277-47c8-9c00-10a39e4b0331",
+      "file": "sentences/g.json"
+    },
+    {
+      "id": 467,
+      "uuid": "613a8c30-8458-459b-9abf-06b33acefb56",
+      "file": "sentences/g.json"
+    },
+    {
+      "id": 487,
+      "uuid": "75660742-b70d-4178-b537-687375952f13",
+      "file": "sentences/g.json"
+    },
+    {
+      "id": 498,
+      "uuid": "99dff903-fd5d-4f41-bb6f-f0ee69dac6f3",
+      "file": "sentences/g.json"
+    },
+    {
+      "id": 4719,
+      "uuid": "367e7357-d783-4190-8893-ba614fbdc34e",
+      "file": "sentences/h.json"
+    },
+    {
+      "id": 4723,
+      "uuid": "b77b6dec-d3eb-4ebd-9b6c-2109fcdd37f6",
+      "file": "sentences/h.json"
+    },
+    {
+      "id": 4904,
+      "uuid": "2cc456b1-259e-47c0-83b4-4eba76a28d52",
+      "file": "sentences/h.json"
+    },
+    {
+      "id": 4906,
+      "uuid": "adc8e369-fae2-4433-8b2b-06bebcb3efd1",
+      "file": "sentences/h.json"
+    },
+    {
+      "id": 1263,
+      "uuid": "a58936ac-f3fb-4e5d-838e-a77a7219d1a4",
+      "file": "sentences/i.json"
+    },
+    {
+      "id": 4688,
+      "uuid": "7e0a0206-ec71-4832-b805-9aa2a2cf8b10",
+      "file": "sentences/i.json"
+    },
+    {
+      "id": 4690,
+      "uuid": "a53cb819-77fe-4346-a188-59f9c0684eb9",
+      "file": "sentences/i.json"
+    },
+    {
+      "id": 1082,
+      "uuid": "ab89b12e-359b-4cfe-b50d-de35a20bf928",
+      "file": "sentences/i.json"
+    },
+    {
+      "id": 5116,
+      "uuid": "638b83e6-88d1-4499-a091-b9569f53dc14",
+      "file": "sentences/j.json"
+    },
+    {
+      "id": 5209,
+      "uuid": "abb4784d-5790-4c1b-be3f-b23025fd69a6",
+      "file": "sentences/j.json"
+    },
+    {
+      "id": 5342,
+      "uuid": "47ec2535-2384-4bee-b3b7-b4879bdcc182",
+      "file": "sentences/j.json"
+    },
+    {
+      "id": 6212,
+      "uuid": "e4c6a54a-be51-4cdd-88ab-3df273dbaa87",
+      "file": "sentences/j.json"
+    },
+    {
+      "id": 4853,
+      "uuid": "7ee06531-58a7-4e0b-89ad-923c871c2b90",
+      "file": "sentences/k.json"
+    },
+    {
+      "id": 5021,
+      "uuid": "6e8d5dca-6d65-479f-ba05-55db04987ae9",
+      "file": "sentences/k.json"
+    },
+    {
+      "id": 5204,
+      "uuid": "739cb56b-3e22-4dbe-b018-861acf248b2e",
+      "file": "sentences/k.json"
+    },
+    {
+      "id": 6175,
+      "uuid": "db2c4ea6-ce7d-4637-8aa8-456f2e4ec874",
+      "file": "sentences/k.json"
+    },
+    {
+      "id": 7702,
+      "uuid": "2ed9839f-d90e-48b3-8a6c-8e2f9b8c3e16",
+      "file": "sentences/l.json"
+    },
+    {
+      "id": 8035,
+      "uuid": "d4ea5c57-bd64-4b9c-81a1-3035bc059b43",
+      "file": "sentences/l.json"
+    },
+    {
+      "id": 9110,
+      "uuid": "f01f7bd0-802c-4780-9797-55bfdaa583ae",
+      "file": "sentences/l.json"
+    },
+    {
+      "id": 9166,
+      "uuid": "596955d9-6366-44bc-a3bd-97819bd1feaf",
+      "file": "sentences/l.json"
+    }
+  ]
+}
