@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp">
+    <ImageView android:id="@+id/widget_background" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" android:src="@drawable/widget_background" />
+    <LinearLayout android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="20dp" android:contentDescription="打开拾句查看完整句子">
+        <TextView android:id="@+id/widget_brand" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="拾句 · 今日一言" android:textSize="12sp" android:textColor="#7863A6" />
+        <TextView android:id="@+id/widget_text" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:paddingTop="10dp" android:paddingBottom="10dp" android:maxLines="6" android:ellipsize="end" android:text="让一句话，陪你过今天。" android:textSize="20sp" android:textColor="#302C38" />
+        <TextView android:id="@+id/widget_source" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:maxLines="2" android:ellipsize="end" android:textSize="11sp" android:textColor="#77717F" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="6dp">
+            <TextView android:id="@+id/widget_favorite" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:gravity="start|center_vertical" android:text="♡ 收藏" android:textSize="13sp" android:textColor="#7863A6" />
+            <TextView android:id="@+id/widget_next" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:gravity="end|center_vertical" android:text="换一句 ↻" android:textSize="13sp" android:textColor="#7863A6" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

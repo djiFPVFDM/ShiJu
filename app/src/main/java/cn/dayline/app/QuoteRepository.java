@@ -121,6 +121,18 @@ public final class QuoteRepository implements java.io.Closeable {
         }
     }
 
+    /** Literal substring search: user % and _ are not SQL wildcards. */
+    public synchronized List<Quote> search(String query, String category, int limit) {
+        ensureOpen();
+        String key=normalizeCategory(category);
+        String escaped=query.trim().replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
+        String like="%"+escaped+"%";
+        String sql="SELECT "+COLUMNS+" FROM quotes WHERE (text LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\' OR source LIKE ? ESCAPE '\\')"+(key.isEmpty()?"":" AND category = ?")+" ORDER BY id LIMIT ?";
+        String[] args=key.isEmpty()?new String[]{like,like,like,String.valueOf(Math.max(1,Math.min(1000,limit)))}:new String[]{like,like,like,key,String.valueOf(Math.max(1,Math.min(1000,limit)))};
+        Cursor cursor=database.rawQuery(sql,args);List<Quote> result=new ArrayList<>();
+        try{while(cursor.moveToNext())result.add(readQuote(cursor));}finally{cursor.close();}return result;
+    }
+
     /** Missing IDs (for example after a corpus update) and invalid IDs are ignored. */
     public synchronized List<Quote> favorites(Set<String> ids) {
         ensureOpen();

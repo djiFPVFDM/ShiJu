@@ -18,7 +18,7 @@
 1. Fork 本仓库，克隆到本机，再创建描述本次修改的分支。
 2. 一个 Pull Request 聚焦一件事，保持现有 Java 代码和界面风格，避免无关的格式调整。
 3. 按 README 准备 JDK 17 和 Android SDK 35，确认 `assembleDebug` 构建成功。
-4. 按 [tests/README.md](tests/README.md) 显式运行三个独立逻辑测试。它们不会仅因运行 Gradle 的 `test` 任务而自动执行。
+4. 按 [tests/README.md](tests/README.md) 显式运行四个独立逻辑测试。它们不会仅因运行 Gradle 的 `test` 任务而自动执行。
 5. 修改界面、图片读取、收藏持久化或系统交互时，尽量在真机或模拟器验证，并在提交说明中写明测试设备及未验证范围。
 6. 提交 Pull Request，说明问题、修改内容、验证方法和结果；有对应 Issue 时附上编号。
 

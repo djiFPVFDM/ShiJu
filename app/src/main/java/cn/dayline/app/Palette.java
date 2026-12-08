@@ -3,6 +3,15 @@ package cn.dayline.app;
 import android.graphics.Color;
 
 final class Palette {
+    static Palette resolve(android.content.Context context,android.content.SharedPreferences prefs){
+        boolean follow=prefs.getBoolean("system_theme",false);
+        boolean night=(context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        if(follow&&night)return ALL[4];
+        int index=Math.max(0,Math.min(ALL.length,prefs.getInt("theme",0)));
+        if(follow&&index==4)index=0;
+        Palette result=index==ALL.length?custom(prefs.getInt("custom_bg",0xFFF7F5F0),prefs.getInt("custom_accent",0xFF7863A6)):ALL[index];
+        return follow&&result.dark?ALL[0]:result;
+    }
     final String name;
     final int bg, card, text, muted, accent, soft, line;
     final boolean dark;

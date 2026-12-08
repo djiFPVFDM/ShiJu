@@ -1,4 +1,20 @@
-执行日期：2026-11-28（Asia/Hong_Kong）
+执行日期：2026-12-08（Asia/Hong_Kong）
+版本：1.2.0 / versionCode 4
+环境：OpenJDK 17.0.13+11、Android SDK Platform 35、测试 JSON 20240303。
+编译：tests/run-tests.ps1，Java 8 源码/目标级别。
+
+PASS: 249855 selection/model checks
+PASS: 40097 JPEG orientation checks
+PASS: 1130346 English selection/filter/answer checks
+LibraryBackupTest PASS (53 checks)
+
+四组测试退出码均为 0。
+手工 SDK 工具链 APK 构建、v1/v2/v3 签名与 zipalign 校验通过。
+SQLite 完整性与 8 组字面搜索检查通过，原有词库与题库未改动。
+尚未运行标准 Gradle、真机或模拟器验收。
+详细范围见 docs/VERIFICATION.md。
+
+历史记录：2026-11-28（Asia/Hong_Kong）
 本轮重新执行，未修改测试源码。
 环境：OpenJDK 17.0.13+11、Android SDK Platform 35、SDK core-lambda-stubs.jar。
 编译：通过仓库现有 tools/manual-build/CompileSources.java 调用 JDK 编译器 API，

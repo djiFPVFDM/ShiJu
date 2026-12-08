@@ -1,4 +1,29 @@
-# 开源整理验证记录
+# 验证记录
+
+## 1.2.0 功能更新 · 2026 年 12 月 8 日
+
+本轮更新包含 JSON 备份、收藏整理与摘抄、全词库搜索、海报、小组件、离线朗读和英语复习。网站源码未同步这些 Android 新功能。
+
+- 使用 JDK 17.0.13、Android SDK Platform 35 和 Build-Tools（API 35）完成 Java 8 源码／目标级别编译、aapt2 资源编译和链接、D8 转换、APK 签名与 zipalign 检查。使用仓库现有手工构建脚本，未运行 Gradle。
+- 包名 `cn.dayline.app`，版本 `1.2.0`／`versionCode 4`，`minSdk 21`、`targetSdk 35`，调试标志关闭。安装包使用历史开发密钥，v1、v2、v3 签名验证通过；证书与 GitHub 上的 1.1.1 Release APK 一致。实际覆盖安装仍需要设备验证。
+- 四组独立测试全部通过，详见下表。新增测试以内存 SharedPreferences 和测试专用 JSON 库运行生产数据代码，未替换备份、合并或复习算法。
+- SQLite 完整性检查通过；10,489 句、12 类，96 个英语例句、24 篇阅读与 48 道题保持不变。APK 内三项 assets 与原有源码逐字一致。
+- 对实际词库进行 8 组 SQLite 字面子串查询校验，包含中文、英文、百分号、下划线、反斜杠及 SQL 片段，结果与字面匹配一致。
+- 清单没有新增任何 `uses-permission`；图片分享 provider 关闭外部导出，按单张 PNG URI 授予只读访问。
+- 对 1,261 项二进制成员引用做 SDK API 数据检查；发现的六项 API 21 之后的引用均在源码中受对应版本条件保护。此静态检查不代替旧系统设备验收。
+
+| 测试 | 结果 |
+| --- | --- |
+| QuoteSelectorTest | PASS：249,855 项 |
+| JpegExifOrientationTest | PASS：40,097 项 |
+| EnglishSelectionTest | PASS：1,130,346 项 |
+| LibraryBackupTest | PASS：53 项 |
+
+最终本地 APK SHA-256：`44442cfabb7b5058d2b7e1ef34b1940de7068a30c00fd2c6df7dd812a60f68fd`。
+
+当前环境没有已配置的 Android 真机或模拟器。本轮未运行界面、安装升级、海报绘制／系统分享、文件选择器、系统语音或桌面小组件的设备测试，也未验证功耗和性能；1.2.0 发布包对应 GitHub 标签 `v1.2.0`。完整设备验收项目见 [1.2.0 说明](RELEASE_NOTES_1.2.0.md)。
+
+## 历史：1.1.1 开源整理
 
 检查日期：2026 年 11 月 28 日（Asia/Hong_Kong）。本记录针对本次整理的 1.1.1 源码副本，不表示已发布 GitHub Release。
 

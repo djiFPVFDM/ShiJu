@@ -22,6 +22,11 @@ final class IconView extends View {
         p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
         Path q=new Path();
         switch(kind) {
+            case "search": c.drawCircle(10,10,6,p);c.drawLine(14.5f,14.5f,21,21,p);break;
+            case "edit": q.moveTo(4,20);q.lineTo(5,14);q.lineTo(16,3);q.lineTo(21,8);q.lineTo(10,19);q.close();c.drawPath(q,p);c.drawLine(13,6,18,11,p);break;
+            case "image": c.drawRoundRect(3,3,21,21,3,3,p);c.drawCircle(8,8,1.5f,p);q.moveTo(4,18);q.lineTo(10,12);q.lineTo(14,16);q.lineTo(18,11);q.lineTo(21,14);c.drawPath(q,p);break;
+            case "backup": c.drawRoundRect(4,4,20,21,2,2,p);c.drawLine(8,4,8,10,p);c.drawLine(8,10,16,10,p);c.drawLine(16,10,16,4,p);c.drawRoundRect(8,15,16,21,1,1,p);break;
+            case "widget": c.drawRoundRect(3,3,21,21,3,3,p);c.drawLine(3,9,21,9,p);c.drawLine(12,9,12,21,p);break;
             case "book":
                 q.moveTo(12,5);q.cubicTo(9,3,5,3,2.5f,4.5f);q.lineTo(2.5f,19);q.cubicTo(6,17.5f,9,18,12,20);
                 q.cubicTo(15,18,18,17.5f,21.5f,19);q.lineTo(21.5f,4.5f);q.cubicTo(19,3,15,3,12,5);q.lineTo(12,20);c.drawPath(q,p);break;

@@ -7,7 +7,6 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -41,7 +40,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -49,7 +47,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int PICK_IMAGE=401, EXPORT_FAVORITES=402;
+    private static final int PICK_IMAGE=401, EXPORT_FAVORITES=402, EXPORT_BACKUP=403, IMPORT_BACKUP=404, EXPORT_POSTER=405;
     private static final String[] KEYS={"all","i","d","k","e","a","b","c","h","f","j","l","g"};
     private static final String[] NAMES={"全部","诗词","文学","哲学","原创","动画","漫画","游戏","影视","网络","音乐","趣味","其他"};
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
@@ -57,6 +55,13 @@ public final class MainActivity extends Activity {
     private final ArrayDeque<Integer> history=new ArrayDeque<>();
     private final java.util.Map<String,Integer> counts=new java.util.HashMap<>();
     private SharedPreferences prefs;
+    private LibraryStore library;
+    private String pendingPoster="";
+    private PosterDialog activePoster;
+    private final Runnable widgetRefresh=()->QuoteWidget.refresh(this);
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener=(preferences,key)->{
+        if(key==null||key.equals("favorites")||key.equals("theme")||key.equals("system_theme")||key.startsWith("custom_")){main.removeCallbacks(widgetRefresh);main.postDelayed(widgetRefresh,150);}
+    };
     private QuoteRepository repository;
     private Quote current;
     private Palette theme;
@@ -64,12 +69,10 @@ public final class MainActivity extends Activity {
     private LinearLayout content,screen;
     private SceneView scene;
     private Bitmap photo;
-    private TextView quoteText,sourceText,categoryText,refreshText,statusText,favoriteLabel,dateText;
+    private TextView quoteText,sourceText,categoryText,refreshText,statusText,favoriteLabel,dateText,quoteNote;
     private IconView favoriteIcon;
-    private LinearLayout favoriteRows;
-    private List<Quote> favoriteData=new ArrayList<>();
-    private String category="all",page="home",activeDay="",favoriteSearch="";
-    private int request=0,imageRequest=0,favoritesLimit=50;
+    private String category="all",page="home",activeDay="";
+    private int request=0,imageRequest=0;
     private boolean dead=false,loading=false,ready=false;
     private String error="";
     private final Runnable midnightCheck=new Runnable() {
@@ -79,10 +82,12 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("shiju",MODE_PRIVATE);
+        library=new LibraryStore(prefs);prefs.registerOnSharedPreferenceChangeListener(preferenceListener);
         category=prefs.getString("category","all");
         if(!validCategory(category)) category="all";
-        if(state!=null) page=state.getString("page","home");
-        if(!"home".equals(page) && !"english".equals(page) && !"favorites".equals(page) && !"appearance".equals(page)) page="home";
+        if(state!=null){page=state.getString("page","home");pendingPoster=state.getString("pendingPoster","");}
+        if(!"home".equals(page) && !"english".equals(page) && !"favorites".equals(page) && !"appearance".equals(page)&&!"search".equals(page)) page="home";
+        final int restoredId=state!=null&&"home".equals(page)?state.getInt("current_id",0):0;
         activeDay=dayKey();
         render();
         loadPhoto(false);
@@ -91,7 +96,8 @@ public final class MainActivity extends Activity {
                 QuoteRepository repo=new QuoteRepository(getApplicationContext());
                 java.util.Map<String,Integer> map=new java.util.HashMap<>();
                 for(String k:KEYS) map.put(k,repo.count(k));
-                main.post(() -> { if(dead) {workerClose(repo);return;} repository=repo;counts.putAll(map);ready=true;render();loadQuote(false,false); });
+                int initialId=getIntent().getIntExtra("quote_id",restoredId);Quote requested=initialId<0?library.customById(initialId):repo.byId(initialId);getIntent().removeExtra("quote_id");
+                main.post(() -> { if(dead) {workerClose(repo);return;} repository=repo;counts.putAll(map);ready=true;if(requested!=null)openQuote(requested);else{render();loadQuote(false,false);} });
             } catch(Exception e) {
                 main.post(() -> {if(dead)return;error="词库未能打开，请重新启动应用。";ready=false;render();});
             }
@@ -100,28 +106,25 @@ public final class MainActivity extends Activity {
     }
 
     private void workerClose(QuoteRepository r) { try {r.close();}catch(Exception ignored){} }
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("page",page); }
-    @Override protected void onResume() {super.onResume();if(prefs!=null)checkDate();}
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString("page",page);b.putString("pendingPoster",pendingPoster);b.putInt("current_id",current==null?0:current.id); }
+    @Override protected void onResume() {super.onResume();if(prefs!=null){checkDate();updateQuoteViews();if(ready&&"favorites".equals(page))render();}}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);int id=intent.getIntExtra("quote_id",0);if(ready&&id>0){intent.removeExtra("quote_id");worker.execute(()->{Quote q=repository.byId(id);main.post(()->{if(!dead&&q!=null)openQuote(q);});});}}
     private void checkDate() {
         if(!activeDay.equals(dayKey())) {activeDay=dayKey();history.clear();if(dateText!=null)dateText.setText(dateLabel());if("english".equals(page))render();if(ready)loadQuote(false,false);}
     }
     @Override protected void onDestroy() {
-        dead=true; main.removeCallbacksAndMessages(null);
+        dead=true; main.removeCallbacksAndMessages(null);if(activePoster!=null)activePoster.close();if(prefs!=null)prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener);
         if(repository!=null) {QuoteRepository old=repository;worker.execute(() -> workerClose(old));}
         worker.shutdown();super.onDestroy();
     }
     private String dayKey(){return new SimpleDateFormat("yyyy-MM-dd",Locale.ROOT).format(new Date());}
     private String dateLabel(){return new SimpleDateFormat("M 月 d 日 · EEEE",Locale.CHINA).format(new Date());}
     private boolean validCategory(String k){for(String s:KEYS)if(s.equals(k))return true;return false;}
-    private String categoryName(String k){for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(k))return NAMES[i];return "其他";}
+    private String categoryName(String k){if("personal".equals(k))return "我的摘抄";for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(k))return NAMES[i];return "其他";}
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private String number(int n){return NumberFormat.getIntegerInstance(Locale.CHINA).format(n);}
     private Palette chosenTheme(){
-        if(prefs.getBoolean("system_theme",false) && (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES) return Palette.ALL[4];
-        int i=Math.max(0,Math.min(Palette.ALL.length,prefs.getInt("theme",0)));
-        if(prefs.getBoolean("system_theme",false)&&i==4)i=0;
-        if(i==Palette.ALL.length){Palette custom=Palette.custom(prefs.getInt("custom_bg",0xFFF7F5F0),prefs.getInt("custom_accent",0xFF7863A6));return prefs.getBoolean("system_theme",false)&&custom.dark?Palette.ALL[0]:custom;}
-        return Palette.ALL[i];
+        return Palette.resolve(this,prefs);
     }
     private void render() {
         if(dead)return;
@@ -150,6 +153,7 @@ public final class MainActivity extends Activity {
         screen=column();content.addView(screen,new LinearLayout.LayoutParams(-1,0,1));
         if("english".equals(page)) screen.addView(new EnglishStudyView(this,theme,prefs),new LinearLayout.LayoutParams(-1,-1));
         else if("favorites".equals(page)) buildFavorites();
+        else if("search".equals(page))screen.addView(new LibraryView(this,theme,prefs,repository,true),new LinearLayout.LayoutParams(-1,-1));
         else if("appearance".equals(page)) buildAppearance();
         else buildHome();
         addBottom();setContentView(root);root.requestApplyInsets();
@@ -203,7 +207,7 @@ public final class MainActivity extends Activity {
         LinearLayout bottom=row();bottom.setBaselineAligned(false);bottom.setPadding(dp(7),dp(7),dp(7),dp(7));bottom.setBackground(shape(theme.card,25,theme.line));
         String[] ids={"home","english","favorites","appearance"},labels={"一言","英语","收藏","外观"},icons={"quote","book","heart","tune"};
         for(int i=0;i<ids.length;i++){
-            final String target=ids[i];boolean selected=page.equals(target);
+            final String target=ids[i];boolean selected=page.equals(target)||("search".equals(page)&&i==0);
             LinearLayout tab=column();tab.setGravity(Gravity.CENTER);tab.setMinimumHeight(dp(55));
             IconView iv=new IconView(this,icons[i],selected?theme.accent:theme.muted);iv.setFilled(selected && i==2);LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(22),dp(22));iconParams.gravity=Gravity.CENTER_HORIZONTAL;tab.addView(iv,iconParams);
             TextView label=centeredLabel(labels[i],11,selected?theme.accent:theme.muted);LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(-1,-2);labelParams.topMargin=dp(4);tab.addView(label,labelParams);
@@ -216,6 +220,10 @@ public final class MainActivity extends Activity {
         if(page.equals(target))return;
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
         page=target;render();
+    }
+    void showHome(){navigate("home");}
+    void openQuote(Quote quote){
+        if(dead)return;++request;loading=false;current=quote;category="all";history.clear();library.remember(quote.id);prefs.edit().putString("category",category).apply();page="home";render();
     }
     private ScrollView scroller(LinearLayout host){
         ScrollView s=new ScrollView(this);s.setFillViewport(true);s.setClipToPadding(false);s.setVerticalScrollBarEnabled(false);
@@ -245,7 +253,8 @@ public final class MainActivity extends Activity {
         quoteText.setLineSpacing(dp(9),1.12f);quoteText.setTextIsSelectable(true);
         if(prefs.getBoolean("serif",true))quoteText.setTypeface(Typeface.create("serif",Typeface.NORMAL));
         quoteArea.addView(quoteText,new LinearLayout.LayoutParams(-1,-2));gap(quoteArea,20);
-        sourceText=text("",12,theme.muted);sourceText.setGravity(Gravity.RIGHT);sourceText.setLineSpacing(dp(4),1.1f);quoteArea.addView(sourceText,new LinearLayout.LayoutParams(-1,-2));gap(quoteCard,22);
+        sourceText=text("",12,theme.muted);sourceText.setGravity(Gravity.RIGHT);sourceText.setLineSpacing(dp(4),1.1f);quoteArea.addView(sourceText,new LinearLayout.LayoutParams(-1,-2));
+        quoteNote=text("",12,theme.muted);quoteNote.setMaxLines(3);quoteNote.setEllipsize(android.text.TextUtils.TruncateAt.END);quoteNote.setPadding(0,dp(14),0,0);quoteNote.setOnClickListener(v->editCurrentNote());quoteArea.addView(quoteNote,new LinearLayout.LayoutParams(-1,-2));gap(quoteCard,22);
         View divider=new View(this);divider.setBackgroundColor(theme.line);quoteCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));gap(quoteCard,6);
         LinearLayout actions=row();
         LinearLayout fav=action("heart","收藏",theme.muted,this::toggleFavorite);
@@ -261,6 +270,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(56),1);rp.leftMargin=dp(10);refreshRow.addView(refresh,rp);box.addView(refreshRow);
         gap(box,10);statusText=text("",10,theme.muted);statusText.setGravity(Gravity.CENTER);statusText.setPadding(0,dp(3),0,dp(3));box.addView(statusText);
         TextView reset=text("回到今日推荐",11,theme.accent);reset.setGravity(Gravity.CENTER);reset.setMinimumHeight(dp(38));clickable(reset,Color.TRANSPARENT,12,() -> loadQuote(false,true));box.addView(reset);
+        LinearLayout tools=row();tools.addView(action("search","找句子",theme.accent,()->navigate("search")),new LinearLayout.LayoutParams(0,dp(48),1));tools.addView(action("edit","写感想",theme.accent,this::editCurrentNote),new LinearLayout.LayoutParams(0,dp(48),1));tools.addView(action("image","做海报",theme.accent,this::showPoster),new LinearLayout.LayoutParams(0,dp(48),1));box.addView(tools);
         updateQuoteViews();
     }
     private void updateQuoteViews(){
@@ -269,19 +279,16 @@ public final class MainActivity extends Activity {
             quoteText.setText(current.text);
             float base=prefs.getInt("font_size",26);if(current.text.length()>80)base=Math.max(18,base-4);else if(current.text.length()>48)base=Math.max(20,base-2);
             quoteText.setTextSize(base);sourceText.setText(attribution(current));
+            String note=library.note(current.id);quoteNote.setText(note.isEmpty()?"":"此刻的感想 · "+note);quoteNote.setVisibility(note.isEmpty()?View.GONE:View.VISIBLE);
             categoryText.setText(categoryName(current.category)+"  /  DAILY WORDS");
             boolean saved=isFavorite(current.id);favoriteIcon.setFilled(saved);favoriteIcon.setColor(saved?theme.accent:theme.muted);favoriteLabel.setText(saved?"已收藏":"收藏");favoriteLabel.setTextColor(saved?theme.accent:theme.muted);
-        }else {quoteText.setText(error.isEmpty()?"正在打开一整座句子图书馆…":error);sourceText.setText("");categoryText.setText("DAILY WORDS");}
+        }else {quoteText.setText(error.isEmpty()?"正在打开一整座句子图书馆…":error);sourceText.setText("");quoteNote.setVisibility(View.GONE);categoryText.setText("DAILY WORDS");}
         if(refreshText!=null)refreshText.setText(loading?"正在拾句…":"换一句");
         int n=counts.containsKey(category)?counts.get(category):0;
         statusText.setText(ready?"本地词库 "+number(counts.get("all"))+" 句  ·  "+categoryName(category)+" "+number(n)+" 句":"首次打开，正在准备离线词库");
     }
     private String attribution(Quote q){
-        boolean hasAuthor=q.author!=null&&!q.author.trim().isEmpty(),hasSource=q.source!=null&&!q.source.trim().isEmpty();
-        String a=hasAuthor?q.author.trim():"";String s=hasSource?q.source.trim():"";
-        if(a.equals(s))s="";
-        String result=a+(a.isEmpty()||s.isEmpty()?"":" · ")+s;
-        return result.isEmpty()?"— 出处未注明":"— "+result;
+        return QuoteText.attribution(q);
     }
     private void loadQuote(boolean random,boolean forceDaily){
         if(!ready||repository==null){if(!error.isEmpty())toast(error);return;}if(loading)return;
@@ -298,7 +305,7 @@ public final class MainActivity extends Activity {
                     if(!requestedDay.equals(dayKey())){history.clear();checkDate();loadQuote(false,true);return;}
                     if(chosen==null){toast("这个分类暂时没有句子");updateQuoteViews();return;}
                     if(current!=null&&current.id!=chosen.id){history.push(current.id);if(history.size()>80)history.removeLast();}
-                    current=chosen;activeDay=dayKey();prefs.edit().putString("day_"+cat,activeDay).putInt("quote_"+cat,chosen.id).apply();
+                    current=chosen;library.remember(chosen.id);activeDay=dayKey();prefs.edit().putString("day_"+cat,activeDay).putInt("quote_"+cat,chosen.id).apply();
                     if("home".equals(page))updateQuoteViews();
                 });
             }catch(Exception e){main.post(() -> {if(dead||token!=request)return;loading=false;toast("读取失败，请再试一次");updateQuoteViews();});}
@@ -307,41 +314,20 @@ public final class MainActivity extends Activity {
     private void previousQuote(){
         if(!ready||loading)return;if(history.isEmpty()){toast("还没有上一句，先换一句吧");return;}
         int id=history.pop();loading=true;updateQuoteViews();final int token=++request;final String cat=category;final String requestedDay=dayKey();
-        worker.execute(() -> {try{Quote q=repository.byId(id);main.post(() -> {if(dead||token!=request)return;loading=false;if(!cat.equals(category)){loadQuote(false,false);return;}if(!requestedDay.equals(dayKey())){history.clear();checkDate();loadQuote(false,true);return;}if(q!=null){current=q;prefs.edit().putString("day_"+cat,dayKey()).putInt("quote_"+cat,q.id).apply();}updateQuoteViews();});}catch(Exception e){main.post(() -> {if(dead)return;loading=false;updateQuoteViews();toast("读取失败，请重试");});}});
+        worker.execute(() -> {try{Quote q=id<0?library.customById(id):repository.byId(id);main.post(() -> {if(dead||token!=request)return;loading=false;if(!cat.equals(category)){loadQuote(false,false);return;}if(!requestedDay.equals(dayKey())){history.clear();checkDate();loadQuote(false,true);return;}if(q!=null){current=q;library.remember(q.id);if(q.id>0)prefs.edit().putString("day_"+cat,dayKey()).putInt("quote_"+cat,q.id).apply();}updateQuoteViews();});}catch(Exception e){main.post(() -> {if(dead)return;loading=false;updateQuoteViews();toast("读取失败，请重试");});}});
     }
-    private Set<String> savedIds(){return new HashSet<>(prefs.getStringSet("favorites",new HashSet<>()));}
-    private boolean isFavorite(int id){return savedIds().contains(String.valueOf(id));}
+    private Set<String> savedIds(){return library.favorites();}
+    private boolean isFavorite(int id){return library.isFavorite(id);}
     private void toggleFavorite(){
-        if(current==null)return;Set<String> s=savedIds();String id=String.valueOf(current.id);boolean add=!s.remove(id);if(add)s.add(id);prefs.edit().putStringSet("favorites",s).apply();updateQuoteViews();toast(add?"已收藏，喜欢的话随时再看":"已取消收藏");
+        if(current==null)return;boolean add=library.toggle(current.id);updateQuoteViews();toast(add?"已收藏，喜欢的话随时再看":"已取消收藏");
     }
     private String quoteShare(Quote q){return q.text+"\n\n"+attribution(q)+"\n\n来自「拾句」";}
     private void copyCurrent(){if(current==null)return;((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("拾句",quoteShare(current)));if(Build.VERSION.SDK_INT<33)toast("句子已复制");}
-    private void shareCurrent(){if(current==null)return;Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,quoteShare(current));startActivity(Intent.createChooser(i,"分享这一句"));}
+    private void shareCurrent(){if(current==null)return;AppUi ui=new AppUi(this,theme);AlertDialog d=ui.dialog("分享这一句").setItems(new String[]{"分享文字","制作句子海报"},(dialog,which)->{if(which==1)showPoster();else{Intent i=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,quoteShare(current));try{startActivity(Intent.createChooser(i,"分享这一句"));}catch(Exception e){toast("设备未提供分享应用");}}}).setNegativeButton("取消",null).create();d.show();ui.style(d);}
+    private void showPoster(){if(current!=null){if(activePoster!=null)activePoster.close();activePoster=new PosterDialog(this,theme,current,prefs.getBoolean("serif",true),photo);}}
+    private void editCurrentNote(){if(current!=null)LibraryDialogs.annotate(this,theme,prefs,current,this::updateQuoteViews);}
     private void buildFavorites(){
-        ScrollView scroll=scroller(screen);LinearLayout box=column();box.setPadding(0,dp(9),0,dp(18));scroll.addView(box);
-        LinearLayout line=row();line.addView(title("我的收藏",23),new LinearLayout.LayoutParams(0,-2,1));line.addView(action("share","导出",theme.accent,this::exportFavorites));box.addView(line);
-        TextView tip=text("把喜欢的句子，留给以后的自己。",12,theme.muted);marginAdd(box,tip,-2,5);gap(box,18);
-        EditText search=new EditText(this);search.setSingleLine(true);search.setTextSize(14);search.setTextColor(theme.text);search.setHintTextColor(theme.muted);search.setHint("搜索收藏的内容、作者或出处");search.setPadding(dp(16),0,dp(16),0);search.setBackground(shape(theme.card,14,theme.line));search.setText(favoriteSearch);search.setContentDescription("搜索收藏");box.addView(search,new LinearLayout.LayoutParams(-1,dp(50)));gap(box,16);
-        favoriteRows=column();box.addView(favoriteRows);
-        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){favoriteSearch=s.toString();favoritesLimit=50;drawFavoriteRows();}public void afterTextChanged(Editable e){}});
-        if(!ready){favoriteRows.addView(text("词库正在准备中…",14,theme.muted));return;}
-        Set<String> ids=savedIds();worker.execute(() -> {try{List<Quote> result=repository.favorites(ids);main.post(() -> {if(dead)return;favoriteData=result;if("favorites".equals(page))drawFavoriteRows();});}catch(Exception e){main.post(() -> {if(!dead)toast("收藏读取失败，请重试");});}});
-    }
-    private void drawFavoriteRows(){
-        if(favoriteRows==null||!"favorites".equals(page))return;favoriteRows.removeAllViews();
-        List<Quote> filtered=new ArrayList<>();String query=favoriteSearch.trim().toLowerCase(Locale.ROOT);
-        for(Quote q:favoriteData)if(query.isEmpty()||(q.text+" "+q.source+" "+q.author).toLowerCase(Locale.ROOT).contains(query))filtered.add(q);
-        if(filtered.isEmpty()){
-            LinearLayout empty=card();empty.setGravity(Gravity.CENTER);empty.setPadding(dp(22),dp(45),dp(22),dp(45));
-            IconView heart=new IconView(this,"heart",theme.accent);empty.addView(heart,new LinearLayout.LayoutParams(dp(34),dp(34)));gap(empty,16);empty.addView(title(query.isEmpty()?"还没有收藏":"没有找到这句话",18));gap(empty,10);
-            TextView d=text(query.isEmpty()?"遇到心动的句子，轻点爱心就能留下。":"试试更短的关键词。",12,theme.muted);d.setGravity(Gravity.CENTER);empty.addView(d);favoriteRows.addView(empty);return;
-        }
-        TextView count=text("共 "+number(filtered.size())+" 句 · 点击查看",11,theme.muted);favoriteRows.addView(count);gap(favoriteRows,12);
-        for(int i=0;i<Math.min(favoritesLimit,filtered.size());i++){
-            Quote q=filtered.get(i);LinearLayout c=card();TextView body=text(q.text,17,theme.text);body.setLineSpacing(dp(5),1.1f);c.addView(body);gap(c,12);TextView src=text(attribution(q),11,theme.muted);src.setGravity(Gravity.RIGHT);c.addView(src);
-            c.setOnClickListener(v -> {current=q;category="all";prefs.edit().putString("category",category).apply();history.clear();navigate("home");});c.setClickable(true);c.setFocusable(true);c.setContentDescription(q.text+"，点击查看");marginAdd(favoriteRows,c,-2,0);gap(favoriteRows,12);
-        }
-        if(filtered.size()>favoritesLimit){LinearLayout more=action("refresh","再显示 50 句",theme.accent,() -> {favoritesLimit+=50;drawFavoriteRows();});favoriteRows.addView(more);}
+        screen.addView(new LibraryView(this,theme,prefs,repository,false),new LinearLayout.LayoutParams(-1,-1));
     }
     private void buildAppearance(){
         ScrollView scroll=scroller(screen);LinearLayout box=column();box.setPadding(0,dp(9),0,dp(18));scroll.addView(box);
@@ -381,7 +367,10 @@ public final class MainActivity extends Activity {
         serif.setOnCheckedChangeListener((b,v) -> {prefs.edit().putBoolean("serif",v).apply();sample.setTypeface(Typeface.create(v?"serif":"sans-serif",0));});
         SeekBar fs=new SeekBar(this);fs.setMax(16);fs.setProgress(prefs.getInt("font_size",26)-20);fs.setContentDescription("句子字号20到36sp");tintSeek(fs);box.addView(fs,new LinearLayout.LayoutParams(-1,dp(44)));box.addView(sample);
         fs.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean user){if(user){prefs.edit().putInt("font_size",p+20).apply();size.setText("字号 · "+(p+20)+" sp");sample.setTextSize(p+20);}}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
-        gap(box,22);sectionLabel(box,"本地与隐私");TextView privacy=text("所有句子离线保存，主题与收藏只保存在本机。没有广告、账号、定位或联网权限。卸载会清除收藏，可先在收藏页导出。",12,theme.muted);privacy.setLineSpacing(dp(5),1.1f);box.addView(privacy);gap(box,16);
+        gap(box,22);sectionLabel(box,"桌面的一句话");box.addView(action("widget","添加桌面小组件",theme.accent,this::addWidget));
+        TextView widgetTip=text("跟随拾句配色，支持换句和收藏。也可以在桌面长按空白处，找到「拾句」。",11,theme.muted);widgetTip.setLineSpacing(dp(3),1);box.addView(widgetTip);
+        gap(box,22);sectionLabel(box,"本地与备份");box.addView(action("backup","备份、恢复与导出",theme.accent,this::backupMenu));
+        TextView privacy=text("句子、摘抄、感想和学习进度留在本机。换手机前请导出 JSON 备份；图片背景原图需自行保管。英语朗读只使用已安装的离线语音。",12,theme.muted);privacy.setLineSpacing(dp(5),1.1f);box.addView(privacy);gap(box,16);
         box.addView(action("refresh","恢复默认外观",theme.muted,() -> dialog().setTitle("恢复默认外观？").setMessage("配色、背景和字号将恢复初始设置。收藏会保留。").setNegativeButton("取消",null).setPositiveButton("恢复",(d,w) -> {imageRequest++;releaseImagePermission(prefs.getString("image_uri",""));prefs.edit().remove("theme").remove("system_theme").remove("background").remove("image_uri").remove("shade").remove("font_size").remove("serif").apply();photo=null;render();}).show()));
     }
     private void editCustomTheme(){
@@ -426,6 +415,9 @@ public final class MainActivity extends Activity {
             if(!previous.equals(uri.toString()))releaseImagePermission(previous);
             prefs.edit().putString("image_uri",uri.toString()).putString("background","image").apply();loadPhoto(true);
         } else if(code==EXPORT_FAVORITES)saveFavorites(uri);
+        else if(code==EXPORT_BACKUP)writeBackup(uri);
+        else if(code==IMPORT_BACKUP)readBackup(uri);
+        else if(code==EXPORT_POSTER)writePoster(uri);
     }
     private void loadPhoto(boolean notify){
         String raw=prefs.getString("image_uri","");if(raw.isEmpty())return;
@@ -450,15 +442,60 @@ public final class MainActivity extends Activity {
     private void saveFavorites(Uri uri){
         if(!ready){toast("词库正在准备中，请稍后再试");return;}
         Set<String> ids=savedIds();worker.execute(() -> {try{
-            List<Quote> qs=repository.favorites(ids);StringBuilder out=new StringBuilder("拾句 · 我的收藏\n导出日期："+dayKey()+"\n共 "+qs.size()+" 句\n\n");
-            for(Quote q:qs)out.append(q.text).append("\n").append(attribution(q)).append("\n\n");
+            List<Quote> qs=new ArrayList<>();for(Quote q:library.customQuotes())if(ids.contains(String.valueOf(q.id)))qs.add(q);qs.addAll(repository.favorites(ids));StringBuilder out=new StringBuilder("拾句 · 我的收藏\n导出日期："+dayKey()+"\n共 "+qs.size()+" 句\n\n");
+            for(Quote q:qs){out.append(q.text).append("\n").append(attribution(q));String folder=library.folder(q.id),tags=library.tags(q.id),note=library.note(q.id);if(!folder.isEmpty())out.append("\n收藏夹：").append(folder);if(!tags.isEmpty())out.append("\n标签：").append(tags);if(!note.isEmpty())out.append("\n感想：").append(note);out.append("\n\n");}
             try(java.io.OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){if(stream==null)throw new java.io.IOException("No output");stream.write(out.toString().getBytes("UTF-8"));}
             main.post(() -> {if(!dead)toast("收藏已导出");});
         }catch(Exception e){main.post(() -> {if(!dead)toast("导出失败，请换一个保存位置");});}});
     }
+    private void backupMenu(){
+        AppUi ui=new AppUi(this,theme);
+        AlertDialog chooser=ui.dialog("备份与导出").setItems(new String[]{"导出完整 JSON 备份","从 JSON 备份恢复","导出收藏文本"},(d,which)->{
+            if(which==0)createDocument(EXPORT_BACKUP,"application/json","拾句备份-"+dayKey()+".json");
+            else if(which==1){try{Intent open=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");startActivityForResult(open,IMPORT_BACKUP);}catch(Exception e){toast("设备未提供文件选择器");}}
+            else exportFavorites();
+        }).setNegativeButton("取消",null).create();chooser.show();ui.style(chooser);
+    }
+    private void createDocument(int code,String mime,String name){
+        try{Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(intent,code);}catch(Exception e){toast("设备未提供文件保存功能");}
+    }
+    private void writeBackup(Uri uri){
+        worker.execute(()->{try{byte[] bytes=BackupCodec.export(prefs);try(java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){if(output==null)throw new java.io.IOException("无法打开保存位置");output.write(bytes);}main.post(()->{if(!dead)toast("完整备份已保存");});}
+            catch(Exception e){main.post(()->{if(!dead)toast("备份失败："+safeMessage(e));});}});
+    }
+    private void readBackup(Uri uri){
+        worker.execute(()->{try(InputStream input=getContentResolver().openInputStream(uri)){BackupCodec.Plan plan=BackupCodec.read(input);main.post(()->{if(dead)return;AppUi ui=new AppUi(this,theme);
+                AlertDialog confirm=ui.dialog("恢复这份备份？").setMessage("包含 "+plan.favorites.length()+" 条收藏、"+plan.customCount()+" 条个人摘抄和 "+plan.review.length()+" 项复习记录。\n\n收藏与摘抄会合并去重，已有笔记优先保留。外观设置和备份中已有的答题记录会恢复为备份中的状态。图片背景原图需要重新选择。")
+                    .setNegativeButton("取消",null).setPositiveButton("合并并恢复",(d,w)->restoreBackup(plan)).create();confirm.show();ui.style(confirm);});
+            }catch(Exception e){main.post(()->{if(!dead)toast("无法恢复："+safeMessage(e));});}});
+    }
+    private void restoreBackup(BackupCodec.Plan plan){
+        worker.execute(()->{try{plan.restore(prefs);main.post(()->{if(dead)return;category=prefs.getString("category","all");current=null;history.clear();++request;loading=false;page="favorites";render();loadQuote(false,true);QuoteWidget.refresh(this);toast("备份已合并恢复");});}
+            catch(Exception e){main.post(()->{if(!dead)toast("恢复失败："+safeMessage(e));});}});
+    }
+    private String safeMessage(Exception e){String message=e.getMessage();return message==null||message.length()>120?"请检查文件或存储空间后重试":message;}
+    void savePoster(Bitmap bitmap){
+        String filename="poster-"+java.util.UUID.randomUUID()+".png";java.io.File directory=new java.io.File(getCacheDir(),"posters");
+        worker.execute(()->{try{if(!directory.isDirectory()&&!directory.mkdirs())throw new java.io.IOException();java.io.File file=new java.io.File(directory,filename);
+                try(java.io.OutputStream output=new java.io.FileOutputStream(file)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,output))throw new java.io.IOException();}
+                main.post(()->{if(dead)return;pendingPoster=filename;createDocument(EXPORT_POSTER,"image/png","拾句海报-"+dayKey()+".png");});
+            }catch(Exception e){main.post(()->{if(!dead)toast("海报未能保存，请检查存储空间");});}});
+    }
+    private void writePoster(Uri uri){
+        String filename=pendingPoster;pendingPoster="";
+        if(!filename.matches("poster-[a-f0-9-]{36}\\.png")){toast("海报已失效，请重新生成");return;}
+        worker.execute(()->{try(InputStream input=new java.io.FileInputStream(new java.io.File(new java.io.File(getCacheDir(),"posters"),filename));java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){
+                if(output==null)throw new java.io.IOException();byte[] buffer=new byte[8192];int count;while((count=input.read(buffer))!=-1)output.write(buffer,0,count);main.post(()->{if(!dead)toast("海报已保存");});
+            }catch(Exception e){main.post(()->{if(!dead)toast("保存失败，请重新制作海报");});}});
+    }
+    private void addWidget(){
+        if(Build.VERSION.SDK_INT>=26){android.appwidget.AppWidgetManager manager=getSystemService(android.appwidget.AppWidgetManager.class);
+            if(manager!=null&&manager.isRequestPinAppWidgetSupported()){manager.requestPinAppWidget(new android.content.ComponentName(this,QuoteWidget.class),null,null);return;}}
+        toast("在桌面长按空白处，选择小组件，再找到「拾句」");
+    }
     private void showAbout(){
         String total=ready?number(counts.get("all")):"大量";
-        dialog().setTitle("拾句 1.1.1")
+        dialog().setTitle("拾句 1.2.0")
             .setMessage("让一句话，陪你过今天。\n\n作者：汐狸\n\n"+total+" 句本地词库 · 12 个分类\n每日推荐 · 每日英语 · 句型阅读\n\n英语内容为固定离线题库，答案附有原文证据和解析。\n\n词库：Hitokoto 一言开源社区。\n本应用与词库依 GNU AGPL v3 开源；各句子的原著作权属于相应权利人，作者与出处按上游记录展示。\n\n完整源码、重建说明与许可随交付项目提供。应用不连接网络，也不收集个人信息。")
             .setPositiveButton("知道了",null).setNeutralButton("开源许可",(d,w) -> showLicense()).show();
     }

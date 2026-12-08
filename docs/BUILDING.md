@@ -13,7 +13,7 @@
 | 编译 / 目标 SDK | 35 / 35 |
 | Java 源码 / 目标级别 | Java 8 |
 
-应用 ID 为 `cn.dayline.app`，版本来自 `app/build.gradle`：`1.1.1` / `versionCode 3`。Python 仅用于可选的手工构建和词库重建；标准 Gradle 构建不需要 Python。
+应用 ID 为 `cn.dayline.app`，版本来自 `app/build.gradle`：`1.2.0` / `versionCode 4`。Python 仅用于可选的手工构建和词库重建；标准 Gradle 构建不需要 Python。
 
 ## Android Studio
 
@@ -51,7 +51,7 @@ chmod +x gradlew
 
 将密钥和密码安全备份到仓库之外；`.jks`、`.keystore`、`.p12`、`.pfx`、签名配置与本地环境文件已在 `.gitignore` 中排除。后续更新必须保持相同应用 ID 和签名，并提高 `versionCode`。更换签名一般无法覆盖安装旧包。
 
-已有 1.1.1 安装包使用历史开发签名，源码不包含该私钥。自行重建会使用不同证书，不能承诺覆盖原安装；卸载前导出收藏，导出文本目前无法导入恢复。公开发布时，将 APK 作为 GitHub Release 附件，并指向相应源码标签。
+已有安装包使用历史开发签名，源码不包含该私钥。自行重建会使用不同证书，不能承诺覆盖原安装；1.2.0 可在卸载前导出 JSON 完整备份，旧版纯文本仍不能直接导入恢复。公开发布时，将 APK 作为 GitHub Release 附件，并指向相应源码标签。
 
 ## 可选：不使用 Gradle
 
@@ -72,7 +72,7 @@ chmod +x gradlew
 - **依赖下载失败**：检查网络访问与代理配置，不要删除源码、许可证或词库来绕过下载失败。
 - **无法覆盖安装**：检查签名、应用 ID 和版本代码；不要在未保存重要数据时卸载。
 
-本轮已重新执行独立测试和数据检查，尚未重新执行标准 Gradle 全量构建，也没有连接真机或模拟器。验证边界见 [VERIFICATION.md](VERIFICATION.md)。
+1.2.0 已使用手工 SDK 工具链完成本地 APK 构建，并执行独立测试及签名检查；尚未执行标准 Gradle 全量构建，也没有连接真机或模拟器。验证边界见 [VERIFICATION.md](VERIFICATION.md)。
 
 ## 官方参考
 

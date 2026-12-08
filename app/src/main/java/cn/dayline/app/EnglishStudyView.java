@@ -45,23 +45,30 @@ public final class EnglishStudyView extends LinearLayout {
     private EnglishCorpus.Lesson lesson;
     private EnglishCorpus.Passage passage;
     private boolean disposed,loading;
+    private final ReviewStore review;
+    private OfflineSpeech speech;
+    private boolean loopSpeech,reviewDueOnly=true;
+    private int reviewLimit=10;
+    private final java.util.Set<String> revealedReview=new java.util.HashSet<>(),answeredReview=new java.util.HashSet<>();
+    private final java.util.Map<String,Integer> reviewChoices=new java.util.HashMap<>();
     private final Runnable dayCheck=new Runnable(){@Override public void run(){if(disposed)return;if(!day().equals(displayDay)&&corpus!=null){displayDay=day();selectLesson(false,true);selectPassage(false,true);draw(false);}main.postDelayed(this,30000);}};
 
     public EnglishStudyView(Context context,Palette theme,SharedPreferences prefs){
-        super(context);this.theme=theme;this.prefs=prefs;setOrientation(VERTICAL);
+        super(context);this.theme=theme;this.prefs=prefs;this.review=new ReviewStore(prefs);setOrientation(VERTICAL);
         order=EnglishCorpus.cleanFilter(prefs.getString("english_order","all"),EnglishCorpus.ORDER_KEYS);
         tense=EnglishCorpus.cleanFilter(prefs.getString("english_tense","all"),EnglishCorpus.TENSE_KEYS);
         clause=EnglishCorpus.cleanFilter(prefs.getString("english_clause","all"),EnglishCorpus.CLAUSE_KEYS);
-        mode="reading".equals(prefs.getString("english_mode","daily"))?"reading":"daily";
+        mode=prefs.getString("english_mode","daily");if(!mode.equals("reading")&&!mode.equals("review"))mode="daily";
         displayDay=day();load();
     }
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();main.removeCallbacks(dayCheck);main.post(dayCheck);}
-    @Override protected void onDetachedFromWindow(){disposed=true;main.removeCallbacksAndMessages(null);loader.shutdownNow();if(filterDialog!=null)filterDialog.dismiss();super.onDetachedFromWindow();}
+    @Override protected void onDetachedFromWindow(){disposed=true;main.removeCallbacksAndMessages(null);loader.shutdownNow();if(speech!=null)speech.close();if(filterDialog!=null)filterDialog.dismiss();super.onDetachedFromWindow();}
+    @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(visibility!=View.VISIBLE&&speech!=null)speech.stop();}
     private void load(){
         if(loading||disposed)return;loading=true;removeAllViews();
         TextView t=text("正在准备英语学习内容…",14,theme.muted);t.setPadding(0,dp(30),0,0);addView(t);
         loader.execute(() -> {
-            try{EnglishCorpus result=EnglishCorpus.load(getContext().getApplicationContext());main.post(() -> {if(disposed)return;loading=false;corpus=result;selectLesson(false,false);selectPassage(false,false);draw(false);});}
+            try{EnglishCorpus result=EnglishCorpus.load(getContext().getApplicationContext());main.post(() -> {if(disposed)return;loading=false;corpus=result;migrateMistakes();selectLesson(false,false);selectPassage(false,false);draw(false);});}
             catch(Exception e){main.post(() -> {if(disposed)return;loading=false;showError();});}
         });
     }
@@ -79,6 +86,7 @@ public final class EnglishStudyView extends LinearLayout {
         for(EnglishCorpus.Lesson l:corpus.lessons)if(EnglishSelection.matches(l.order,order)&&EnglishSelection.matches(l.tense,tense)&&EnglishSelection.matches(l.clause,clause))rows.add(l);return rows;
     }
     private void selectLesson(boolean refresh,boolean daily){
+        if(speech!=null)speech.stop();
         List<EnglishCorpus.Lesson> rows=matching();if(rows.isEmpty()){lesson=null;return;}
         String key=lessonKey(),today=day();int index=-1;
         if(!refresh&&!daily&&today.equals(prefs.getString(key+"_date",""))){String id=prefs.getString(key+"_id","");for(int i=0;i<rows.size();i++)if(rows.get(i).id.equals(id)){index=i;break;}}
@@ -99,12 +107,12 @@ public final class EnglishStudyView extends LinearLayout {
         LinearLayout body=column();body.setPadding(0,dp(9),0,dp(18));scroll.addView(body,new ScrollView.LayoutParams(-1,-2));
         body.addView(heading("每天一点英语",23));TextView intro=text("读懂一句话，也看懂它的结构。",12,theme.muted);add(body,intro,6);gap(body,16);
         LinearLayout tabs=row();tabs.setPadding(dp(4),dp(4),dp(4),dp(4));tabs.setBackground(shape(theme.soft,17));
-        TextView daily=modeTab("每日英语",!"reading".equals(mode),() -> changeMode("daily"));TextView reading=modeTab("句型阅读","reading".equals(mode),() -> changeMode("reading"));
-        tabs.addView(daily,new LayoutParams(0,dp(44),1));LayoutParams rp=new LayoutParams(0,dp(44),1);rp.leftMargin=dp(4);tabs.addView(reading,rp);body.addView(tabs);gap(body,17);
-        if("reading".equals(mode))drawReading(body);else drawDaily(body);
+        TextView daily=modeTab("每日英语","daily".equals(mode),() -> changeMode("daily"));TextView reading=modeTab("句型阅读","reading".equals(mode),() -> changeMode("reading"));
+        tabs.addView(daily,new LayoutParams(0,dp(44),1));LayoutParams rp=new LayoutParams(0,dp(44),1);rp.leftMargin=dp(4);tabs.addView(reading,rp);LayoutParams vp=new LayoutParams(0,dp(44),1);vp.leftMargin=dp(4);tabs.addView(modeTab("复习错题","review".equals(mode),()->changeMode("review")),vp);body.addView(tabs);gap(body,17);
+        if("reading".equals(mode))drawReading(body);else if("review".equals(mode))drawReview(body);else drawDaily(body);
         if(preservePosition&&oldY>0)scroll.post(() -> {if(!disposed&&scroll!=null)scroll.scrollTo(0,oldY);});
     }
-    private void changeMode(String next){if(mode.equals(next))return;mode=next;prefs.edit().putString("english_mode",mode).apply();draw(false);}
+    private void changeMode(String next){if(mode.equals(next))return;if(speech!=null)speech.stop();mode=next;prefs.edit().putString("english_mode",mode).apply();draw(false);}
     private void drawDaily(LinearLayout body){
         LinearLayout filters=card();filters.setPadding(dp(14),dp(12),dp(14),dp(12));
         filterRow(filters,"主句语序",order,EnglishCorpus.ORDER_KEYS,EnglishCorpus.ORDER_LABELS,"order");
@@ -116,10 +124,12 @@ public final class EnglishStudyView extends LinearLayout {
         LinearLayout card=card();TextView meta=text("DAILY ENGLISH  ·  "+displayDay+"  ·  "+rows.size()+" 句可选",10,theme.accent);meta.setLetterSpacing(.04f);card.addView(meta);gap(card,18);
         TextView english=text(lesson.text,Math.min(30,prefs.getInt("font_size",26)),theme.text);english.setTypeface(Typeface.create("serif",Typeface.NORMAL));english.setLineSpacing(dp(7),1.12f);english.setTextIsSelectable(true);card.addView(english);gap(card,16);
         TextView tags=text(label(lesson.order,EnglishCorpus.ORDER_KEYS,EnglishCorpus.ORDER_LABELS)+" · "+label(lesson.tense,EnglishCorpus.TENSE_KEYS,EnglishCorpus.TENSE_LABELS)+" · "+label(lesson.clause,EnglishCorpus.CLAUSE_KEYS,EnglishCorpus.CLAUSE_LABELS),10,theme.muted);tags.setLineSpacing(dp(3),1.05f);card.addView(tags);gap(card,15);
+        speechControls(card,lesson.text);gap(card,10);
+        String reviewId="lesson:"+lesson.id;card.addView(button(review.contains(reviewId)?"已加入复习 · 点击移出":"把这句加入复习",false,()->{if(review.contains(reviewId))review.remove(reviewId);else review.add(reviewId);draw(true);}));gap(card,12);
         final String revealKey="english_reveal_"+lesson.id;boolean reveal=prefs.getBoolean(revealKey,false);
         card.addView(button(reveal?"收起译文与句型":"查看译文与句型",false,() -> {prefs.edit().putBoolean(revealKey,!prefs.getBoolean(revealKey,false)).apply();draw(true);}));
         if(reveal){gap(card,18);card.addView(heading("中文译文",12));add(card,prose(lesson.translation,15),7);gap(card,17);card.addView(heading("句型结构",12));add(card,prose(lesson.pattern,14),7);gap(card,17);card.addView(heading("语法说明",12));add(card,prose(lesson.explanation,13),7);}
-        body.addView(card);gap(body,14);body.addView(button("换一句英语",true,() -> {selectLesson(true,false);draw(false);}));gap(body,8);
+        body.addView(card);gap(body,14);body.addView(button("换一句英语",true,() -> {if(speech!=null)speech.stop();selectLesson(true,false);draw(false);}));gap(body,8);
         LinearLayout actions=row();actions.addView(button("回到今日推荐",false,() -> {selectLesson(false,true);draw(false);}),new LayoutParams(0,dp(45),1));LayoutParams ap=new LayoutParams(0,dp(45),1);ap.leftMargin=dp(9);actions.addView(button("复制英文",false,this::copyLesson),ap);body.addView(actions);gap(body,10);
         TextView count=text("固定例句库 "+corpus.lessons.size()+" 句 · 完全离线",10,theme.muted);count.setGravity(Gravity.CENTER);body.addView(count);
     }
@@ -195,12 +205,52 @@ public final class EnglishStudyView extends LinearLayout {
             card.addView(prose("正确答案："+(char)('A'+q.answerIndex)+". "+q.options.get(q.answerIndex),13));gap(card,10);
             card.addView(heading("原文证据",11));add(card,prose(q.evidence,14),6);gap(card,10);card.addView(heading("答案解析",11));add(card,prose(q.explanation,13),6);
         }else{
-            TextView submit=button("提交本题",selected>=0,() -> {int value=selection(q);if(value<0){toast("请先选择一个选项");return;}if(!EnglishSelection.validAnswer(value,q.answerIndex,q.options.size())){toast("题目校验失败，未进行判分");return;}prefs.edit().putBoolean(answerKey(q)+"_submitted",true).apply();draw(true);});
+            TextView submit=button("提交本题",selected>=0,() -> {int value=selection(q);if(value<0){toast("请先选择一个选项");return;}if(!EnglishSelection.validAnswer(value,q.answerIndex,q.options.size())){toast("题目校验失败，未进行判分");return;}prefs.edit().putBoolean(answerKey(q)+"_submitted",true).apply();if(value!=q.answerIndex){review.grade("question:"+passage.id+":"+q.id,false);toast("已收入错题本");}draw(true);});
             if(selected<0){submit.setAlpha(.65f);submit.setContentDescription("提交本题，请先选择一个选项");}card.addView(submit);
         }
         body.addView(card);
     }
     private String answerKey(EnglishCorpus.Question q){return "english_answer_v"+corpus.version+"_"+passage.id+"_"+q.id;}
+    private void speechControls(LinearLayout box,String english){
+        LinearLayout line=row();TextView[] controls={button("朗读",false,()->speak(english,false)),button("慢速",false,()->speak(english,true)),button("循环",loopSpeech,()->{loopSpeech=!loopSpeech;if(speech!=null)speech.stop();draw(true);}),button("停止",false,()->{if(speech!=null)speech.stop();})};
+        controls[2].setSelected(loopSpeech);controls[2].setContentDescription("单句循环，"+(loopSpeech?"已开启":"已关闭"));
+        for(int i=0;i<controls.length;i++){controls[i].setTextSize(12);controls[i].setPadding(dp(6),dp(10),dp(6),dp(10));LayoutParams p=new LayoutParams(0,-2,1);if(i>0)p.leftMargin=dp(6);line.addView(controls[i],p);}box.addView(line);
+    }
+    private void speak(String text,boolean slow){if(speech==null)speech=new OfflineSpeech(getContext());speech.speak(text,slow,loopSpeech);}
+    private void migrateMistakes(){
+        if(prefs.getBoolean("review_migrated_v1",false))return;
+        for(EnglishCorpus.Passage p:corpus.reading)for(EnglishCorpus.Question q:p.questions){String key="english_answer_v"+corpus.version+"_"+p.id+"_"+q.id;int choice=prefs.getInt(key+"_selected",-1);if(choice>=0&&choice<q.options.size()&&choice!=q.answerIndex&&prefs.getBoolean(key+"_submitted",false))review.add("question:"+p.id+":"+q.id);}
+        prefs.edit().putBoolean("review_migrated_v1",true).apply();
+    }
+    private void drawReview(LinearLayout body){
+        org.json.JSONObject all=review.all();List<String> ids=new ArrayList<>();long now=System.currentTimeMillis();int dueCount=0;
+        for(java.util.Iterator<String> it=all.keys();it.hasNext();){String id=it.next();org.json.JSONObject r=all.optJSONObject(id);if(r==null)continue;boolean due=r.optLong("due")<=now;if(due)dueCount++;if(!reviewDueOnly||due||answeredReview.contains(id))ids.add(id);}
+        java.util.Collections.sort(ids,(a,b)->answeredReview.contains(a)!=answeredReview.contains(b)?(answeredReview.contains(a)?-1:1):Long.compare(all.optJSONObject(a).optLong("due"),all.optJSONObject(b).optLong("due")));
+        body.addView(heading("待复习 "+dueCount+" 项 · 共 "+all.length()+" 项",16));add(body,prose("先回想，再揭晓。记住后按 1、3、7、14、30 天安排复习；答错的阅读题会自动留下。",12),8);gap(body,12);
+        body.addView(button(reviewDueOnly?"查看全部记录":"只看待复习",false,()->{reviewDueOnly=!reviewDueOnly;reviewLimit=10;draw(false);}));gap(body,14);
+        if(ids.isEmpty()){LinearLayout empty=card();empty.addView(heading(reviewDueOnly?"今天的复习完成了":"还没有复习内容",17));add(empty,prose("在每日英语里留下不熟悉的例句，或完成一篇阅读练习。",13),12);body.addView(empty);return;}
+        int shown=0;for(String id:ids){if(shown>=reviewLimit)break;String[] parts=id.split(":");
+            if(parts.length==2&&parts[0].equals("lesson")){for(EnglishCorpus.Lesson l:corpus.lessons)if(l.id.equals(parts[1])){drawReviewLesson(body,id,l,all.optJSONObject(id));shown++;break;}}
+            else if(parts.length==3&&parts[0].equals("question")){for(EnglishCorpus.Passage p:corpus.reading)if(p.id.equals(parts[1]))for(EnglishCorpus.Question q:p.questions)if(q.id.equals(parts[2])){drawReviewQuestion(body,id,p,q,all.optJSONObject(id));shown++;}}
+        }
+        if(ids.size()>reviewLimit)body.addView(button("再显示 10 项",false,()->{reviewLimit+=10;draw(true);}));
+    }
+    private void reviewMeta(LinearLayout card,String label,org.json.JSONObject state){long due=state.optLong("due");String date=due<=System.currentTimeMillis()?"现在可复习":"下次 "+new SimpleDateFormat("M 月 d 日",Locale.CHINA).format(new Date(due));card.addView(text(label+" · "+date,11,theme.accent));gap(card,12);}
+    private void drawReviewLesson(LinearLayout body,String id,EnglishCorpus.Lesson item,org.json.JSONObject state){
+        LinearLayout card=card();reviewMeta(card,"例句复习",state);card.addView(prose(item.text,19));gap(card,12);
+        if(revealedReview.contains(id)){card.addView(prose(item.translation+"\n\n"+item.pattern+"\n"+item.explanation,14));gap(card,12);reviewGrade(card,id);}
+        else card.addView(button("回想后，查看译文与句型",false,()->{revealedReview.add(id);draw(true);}));
+        gap(card,10);speechControls(card,item.text);gap(card,10);card.addView(button("移出复习列表",false,()->{review.remove(id);draw(true);}));body.addView(card);gap(body,14);
+    }
+    private void reviewGrade(LinearLayout card,String id){LinearLayout line=row();line.addView(button("还不熟",false,()->{review.grade(id,false);revealedReview.remove(id);answeredReview.remove(id);reviewChoices.remove(id);draw(true);}),new LayoutParams(0,-2,1));LayoutParams p=new LayoutParams(0,-2,1);p.leftMargin=dp(8);line.addView(button("记住了",true,()->{review.grade(id,true);revealedReview.remove(id);answeredReview.remove(id);reviewChoices.remove(id);draw(true);}),p);card.addView(line);}
+    private void drawReviewQuestion(LinearLayout body,String id,EnglishCorpus.Passage passage,EnglishCorpus.Question question,org.json.JSONObject state){
+        LinearLayout card=card();reviewMeta(card,"阅读错题 · "+passage.title,state);card.addView(prose(passage.text,15));gap(card,15);card.addView(heading(question.prompt,16));gap(card,12);
+        boolean answered=answeredReview.contains(id);int selected=reviewChoices.containsKey(id)?reviewChoices.get(id):-1;
+        for(int i=0;i<question.options.size();i++){final int index=i;String marker=""+(char)('A'+i)+". ";boolean correct=answered&&i==question.answerIndex;TextView option=button((correct?"✓ ":"")+marker+question.options.get(i),selected==i,()->{if(!answered){reviewChoices.put(id,index);draw(true);}});option.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);card.addView(option);gap(card,5);}
+        if(!answered){gap(card,8);card.addView(button("提交复习答案",true,()->{Integer choice=reviewChoices.get(id);if(choice==null){toast("请先选择一个选项");return;}answeredReview.add(id);review.grade(id,choice==question.answerIndex);draw(true);}));}
+        else{gap(card,12);card.addView(heading(selected==question.answerIndex?"回答正确，已安排下次复习":"还需要巩固，稍后再试",14));add(card,prose("正确答案："+(char)('A'+question.answerIndex)+"\n\n原文证据："+question.evidence+"\n\n"+question.explanation,13),10);gap(card,12);card.addView(button("继续复习",false,()->{answeredReview.remove(id);reviewChoices.remove(id);draw(true);}));}
+        gap(card,9);card.addView(button("已掌握 · 移出错题本",false,()->{review.remove(id);draw(true);}));body.addView(card);gap(body,14);
+    }
     private int selection(EnglishCorpus.Question q){int selected=prefs.getInt(answerKey(q)+"_selected",-1);return selected>=0&&selected<q.options.size()?selected:-1;}
     private boolean submitted(EnglishCorpus.Question q){return selection(q)>=0&&prefs.getBoolean(answerKey(q)+"_submitted",false);}
     private TextView prose(String value,float size){TextView t=text(value,size,theme.text);t.setLineSpacing(dp(6),1.1f);return t;}
